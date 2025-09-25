@@ -80,16 +80,21 @@ void initPoints(Point points[] , int length ) {
          points[i].r= rand() % 255 ; points[i].g=rand() % 255 ; points[i].b=rand() % 255 ;
         points[i].x = rand() % WINDOW_WIDTH ; points[i].y = rand() % WINDOW_HEIGHT ;
     }
-    /* 
-    points[0].r=255;points[0].g=0;points[0].b=0 ;
-    points[1].r=0;points[1].g=255;points[1].b=0 ;
-    points[2].r=0;points[2].g=0;points[2].b=255 ; */
+
 }
 
 void printPoints(Point points[] , int length ) {
     for (size_t i = 0; i < length; i++)
     {
         printf("pos[%ld].x = %d pos[%ld].y = %d \n " , i , points[i].x , i , points[i].y ) ;
+    }
+}
+void printPointsColors(Point points[] , int length ) {
+    for (size_t i = 0; i < length; i++)
+    {
+        // printf("pos[%ld].x = %d pos[%ld].y = %d \n " , i , points[i].x , i , points[i].y ) ;
+        printf("%x%x%x \n " , points[i].r , points[i].g , points[i].b ) ;
+        
     }
 }
 
@@ -121,7 +126,6 @@ void renderPoints(SDL_Renderer *renderer , Point points[] , int length) {
         rect.w = 1 ;
         rect.h = 1 ;
 
-        // SDL_RenderDrawPoint(renderer , points[i].x , points[i].y ) ;
         SDL_RenderFillRect(renderer , &rect) ;
     }
     
@@ -193,28 +197,28 @@ void renderVoronoiInGrid( Point points[]  , int length , Point grid[IMAGE_HEIGHT
      printf("starting rendering \n") ; 
 
 
-     for (size_t i = 0; i < IMAGE_HEIGHT; i++)
+     for (size_t i = 0; i < IMAGE_WIDTH; i++)
      {
-        for (size_t j = 0; j < IMAGE_WIDTH; j++)
+        for (size_t j = 0; j < IMAGE_HEIGHT; j++)
         {
-            Point point = {.x=i , .y=j } ;
+            Point point = {.x=j , .y=i } ;
 
-            float min_distance =getDistance(grid[i][j] , points[0]) ;
+            float min_distance =getDistance(grid[j][i] , points[0]) ;
             
             // finding close point O(n) approach
             int index = 0 ;
             for (size_t k = 1; k < length; k++)
             {
-                float temp_distance = getDistance(grid[i][j] , points[k]) ; 
+                float temp_distance = getDistance(grid[j][i] , points[k]) ; 
 
                 if (temp_distance < min_distance) {
                     min_distance = temp_distance ;
                     index = k ;
                 }
             }
-                grid[i][j].r = points[index].r ;
-                grid[i][j].g = points[index].g ;
-                grid[i][j].b = points[index].b ;
+                grid[j][i].r = points[index].r ;
+                grid[j][i].g = points[index].g ;
+                grid[j][i].b = points[index].b ;
             
             
         }
@@ -247,7 +251,12 @@ void renderPointsInGrid( Point points[]  , int length , Point grid[IMAGE_HEIGHT]
 
 
 void generatePPM(char *filename  ,int length ,   Point points[]   ) {
-    printf("[INFO]:uhhhhhhhhhhhh\n") ; 
+    
+    /*
+        applying same approach when within the main loop to the grid which represents the image    
+    */
+    
+    printf("[INFO]:generating ppm image ...\n") ; 
     
     int w = IMAGE_WIDTH ; 
     int h = IMAGE_HEIGHT ; 
@@ -263,7 +272,10 @@ void generatePPM(char *filename  ,int length ,   Point points[]   ) {
     printf("[INFO]:rendering points ... \n" ) ; 
     renderPointsInGrid(points , length   ,  grid) ;
 
-    
+    // flip horizontal -> turn left
+
+
+
 
     printf("[INFO]:Opening file %s ... \n" , filename) ; 
 
@@ -287,6 +299,58 @@ void generatePPM(char *filename  ,int length ,   Point points[]   ) {
     
 }
 
+
+void generatePPMscreenshot(SDL_Renderer *renderer) {
+
+    /*
+        different approach just using this function SDL_RenderReadPixels(...)
+        sdl2 just will give us array of pixels 
+    */
+
+
+    printf("[INFO]:starting generating ...\n");
+    char *filename = "voronoi-diagram.ppm" ; 
+    
+    unsigned int *pixels = malloc(sizeof( int)  *  WINDOW_WIDTH  * WINDOW_HEIGHT) ; 
+    if (!pixels)
+    {
+        printf("cant malloc oops\n") ; 
+        return  ; 
+    }
+    
+    SDL_RenderReadPixels(renderer , NULL  , SDL_PIXELFORMAT_RGBA32 ,pixels , 4 * WINDOW_WIDTH ) ;
+    
+    int count_p= 0 ; 
+    int count_z= 0 ; 
+    FILE *ptr = fopen(filename , "wb+") ;
+    
+    unsigned char p[3] = {0} ;
+    // FIX 3: Write PPM header
+    fprintf(ptr, "P6\n%d %d\n255\n", WINDOW_WIDTH, WINDOW_HEIGHT);    
+    
+    for (size_t i = 0; i < WINDOW_HEIGHT*WINDOW_WIDTH; i+=1)
+    {
+        if (pixels[i]==0)
+            count_z++ ; 
+        else
+            count_p++  ; 
+     
+            p[0] = pixels[i] & 0x000000ff;
+            p[1] = (pixels[i] >> 8) & 0x0000000ff;
+            p[2] = (pixels[i] >> 16 ) & 0x0000000ff;
+    
+        fwrite(p, 1, 3, ptr);
+    }
+    
+    
+    
+    // printf("[INFO]:well positive = %ld    zero = %ld  \n" , count_p , count_z) ;
+    // printPointsColors(points , length) ; 
+    free(pixels) ; 
+    fclose(ptr) ; 
+    
+    printf("[INFO]:done saved to file : '%s'\n" , filename);
+}
 
 
 
@@ -350,21 +414,22 @@ int main(int argc, char* argv[]) {
                     running=0 ;
                         break;
                     case SDLK_a:
+                    //debugging 
                         printPoints(points , length) ;
                         break;
                     case SDLK_r:
+                        initPoints(points , length) ; 
                         initSeeds(seeds, points , length) ;
                         break;
 
-                    case SDLK_p:
-                        printf("[INFO]:starting generating ...\n");
-                        char *filename = "voronoi-diagram.ppm" ; 
-                        generatePPM(filename , length , points) ; 
-                        printf("[INFO]:done saved to file : '%s'\n" , filename);
-                        break;
+                    case SDLK_n:
 
+                    seeds_mode = (seeds_mode+1)%2 ; 
+                    
+                    break;
+                    
                     case SDLK_s :
-                        seeds_mode = (seeds_mode+1)%2 ; 
+                    generatePPMscreenshot(renderer) ; 
                         break;
 
                     }
@@ -375,23 +440,9 @@ int main(int argc, char* argv[]) {
         SDL_RenderClear(renderer);
         
         // begin
-
-        #if 0 
-        for (size_t i = 0; i < WINDOW_WIDTH; i++)
-        {
-            for (size_t j = 0; j < WINDOW_HEIGHT; j++)
-            {
-                
-                SDL_SetRenderDrawColor(renderer , grid[j][i].r ,  grid[j][i].g  ,grid[j][i].b,255) ;
-                SDL_RenderDrawPoint(renderer , grid[j][i].x , grid[j][i].y) ; 
-            }
-            
-            }
-        #else
             
             renderVoronoi(renderer , points , length) ;
 
-        #endif
 
         if (!seeds_mode)
         renderPoints(renderer , points , length) ;

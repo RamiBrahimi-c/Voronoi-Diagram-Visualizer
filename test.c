@@ -25,7 +25,7 @@ void initPoints(Point points[] , int length ) {
     {
         points[i].a = 255 ;
         points[i].r = rand() % 255 ; points[i].g=rand() % 255 ; points[i].b=rand() % 255 ;
-        points[i].x = rand() % WINDOW_HEIGHT ; points[i].y = rand() % WINDOW_WIDTH ;
+        points[i].x = rand() % WINDOW_WIDTH ; points[i].y = rand() % WINDOW_HEIGHT ;
     }
 
 }
@@ -34,11 +34,11 @@ float getDistance(Point point1 , Point point2) {
     return (pow( point2.x - point1.x, 2) + pow( point2.y - point1.y, 2)) ;
 }
 
-void initGrid( Point grid[WINDOW_HEIGHT][WINDOW_WIDTH]) {
+void initGrid( Point grid[WINDOW_WIDTH][WINDOW_HEIGHT]) {
 
-    for (size_t i = 0; i < WINDOW_HEIGHT; i++)
+    for (size_t i = 0; i < WINDOW_WIDTH; i++)
     {
-        for (size_t j = 0; j < WINDOW_WIDTH; j++)
+        for (size_t j = 0; j < WINDOW_HEIGHT; j++)
         {
             grid[i][j].x = i ;
             grid[i][j].y = j ;
@@ -56,13 +56,13 @@ void initGrid( Point grid[WINDOW_HEIGHT][WINDOW_WIDTH]) {
 
 
 
-void renderVoronoi( Point points[]  , int length , Point grid[WINDOW_HEIGHT][WINDOW_WIDTH]) {
+void renderVoronoi( Point points[]  , int length , Point grid[WINDOW_WIDTH][WINDOW_HEIGHT]) {
      printf("starting rendering \n") ; 
 
 
-     for (size_t i = 0; i < WINDOW_HEIGHT; i++)
+     for (size_t i = 0; i < WINDOW_WIDTH; i++)
      {
-        for (size_t j = 0; j < WINDOW_WIDTH; j++)
+        for (size_t j = 0; j < WINDOW_HEIGHT; j++)
         {
             Point point = {.x=i , .y=j } ;
 
@@ -92,7 +92,7 @@ void renderVoronoi( Point points[]  , int length , Point grid[WINDOW_HEIGHT][WIN
 }
 
 
-void renderPoints( Point points[]  , int length , Point grid[WINDOW_HEIGHT][WINDOW_WIDTH]) {
+void renderPoints( Point points[]  , int length , Point grid[WINDOW_WIDTH][WINDOW_HEIGHT]) {
     for (size_t i = 0; i < length; i++)
     {
         grid[points[i].x][points[i].y].r = 0 ;
@@ -106,7 +106,7 @@ void renderPoints( Point points[]  , int length , Point grid[WINDOW_HEIGHT][WIND
 
 void generatePPM(char *filename  , int w , int h, Point grid[h][w]) {
     FILE *ptr = fopen(filename , "w+") ;
-    fprintf(ptr , "P3\n%d %d\n255\n"  , w , h ) ;
+    fprintf(ptr , "P3\n%d %d\n255\n"  , h , w ) ;
 
 
     unsigned char pixel[3] = {0 , 0, 0};
@@ -127,7 +127,7 @@ void generatePPM(char *filename  , int w , int h, Point grid[h][w]) {
 void generatePPMbinary(char *filename  , int w , int h, Point grid[h][w]) {
     FILE *ptr = fopen(filename , "wb") ;
     char string[30]  ;  
-    sprintf(string , "P3\n%d %d\n255\n"  , w , h ) ;
+    sprintf(string , "P6\n%d %d\n255\n"  , h , w ) ;
 
     fwrite( string,sizeof(string)  ,1 , ptr) ; 
 
@@ -161,7 +161,8 @@ int main()  {
     Point points[length] ;
     int row = WINDOW_HEIGHT ;
     int col = WINDOW_WIDTH ;
-    Point grid[row][col] ;
+    
+    Point grid[col][row] ;
 
     initPoints(points , length);
     initGrid(grid) ;
@@ -169,16 +170,17 @@ int main()  {
 
     renderVoronoi(points , length , grid) ;
     renderPoints(points , length   ,  grid) ;
+    
+
+
+
+
 
     generatePPM("test.ppm" , col , row , grid) ;
-    generatePPM("test_b.ppm" , col , row , grid) ;
+    generatePPMbinary("test_b.ppm" , col , row , grid) ;
 
 
-    unsigned char idk ; 
-
-    // printf("size=%ld\n" , sizeof(idk)) ;
-
-
+  
 
     return 0 ;
 }
